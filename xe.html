@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lập và theo dõi Kế hoạch BDSC xe vận tải, xe VP</title>
+   
+		<link rel="stylesheet" href="style-XE.css">
+
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+	<script>
+			// Nếu ExcelJS không tải được từ CDN, hãy tải từ host
+				window.ExcelJS || document.write('<script src="exceljs.min.js"><\/script>');
+	</script>
+    
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+	<script>
+				window.XLSX || document.write('<script src="xlsx.full.min.js"><\/script>');
+	</script>
+    <script src="chart.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body spellcheck="false">
+
+     <!-- Vùng chứa toàn bộ giao diện chung được nạp từ partial.html -->
+    <div id="general-root"></div>
+
+    <!-- ĐOẠN MÃ KHỞI TỘNG TÍCH HỢP CẤU HÌNH XE OTO & GIAO DIỆN CHUNG -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app-check.js";
+
+        function initXeConfig() {
+            // URL của Google Apps Script Web App (acc nguyenvanphuong.pvgaslpg)
+            window.WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzxtE696yDFgM_37XI-qYE6QkHPgErwzm3vIqK8a_uotD_2SaWyUjTLZqtJ8eVpvrU/exec";
+            window.RECAPTCHA_SITE_KEY = "6Ldl4UIsAAAAAJHqtzZeGxXmfNzFNGd5vf-s4QkK"; // key chính thức của BDSC
+         //   window.RECAPTCHA_SITE_KEY = "6Lepq0IsAAAAALxf06KxlCbSNLORgqTRhTyeNLfo"; // dùng khi thử nghiệm chức năng recaptcha mới
+
+            // Tải động thẻ script reCAPTCHA v3 nếu chưa có
+            if (!document.querySelector('script[src*="google.com/recaptcha/api.js"]')) {
+                const recaptchaScript = document.createElement("script");
+                recaptchaScript.src = `https://www.google.com/recaptcha/api.js?render=${window.RECAPTCHA_SITE_KEY}`;
+                document.head.appendChild(recaptchaScript);
+            }
+
+            // Gán vào window để file script.js có thể đọc được
+            window.firebaseConfig = {
+    apiKey: "AIzaSyApKOu598qpanbjPRYdDYBplMFiM402HNw",
+  authDomain: "congtacbdsc2.firebaseapp.com",
+  databaseURL: "https://congtacbdsc2-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "congtacbdsc2",
+  storageBucket: "congtacbdsc2.firebasestorage.app",
+  messagingSenderId: "528060092768",
+  appId: "1:528060092768:web:472d6ece2344795dff4e05",
+  measurementId: "G-2QYPT9MSX8"
+            };
+
+            const app = initializeApp(window.firebaseConfig);
+
+            // Khởi tạo App Check trước khi gọi database
+            window.appCheck = initializeAppCheck(app, {
+                provider: new ReCaptchaV3Provider(window.RECAPTCHA_SITE_KEY),
+                isTokenAutoRefreshEnabled: true
+            });
+        }
+
+        async function bootApp() {
+            try {
+                // 1. Khởi tạo cấu hình Firebase, App Check và biến toàn cục của BDSC
+                initXeConfig();
+
+                // 2. Nạp giao diện chung từ general.html vào DOM trước khi chạy script.js
+                const response = await fetch("./xe-ui.partial.html");
+                if (!response.ok) {
+                    throw new Error(`Không thể tải xe-ui.partial.html (HTTP ${response.status})`);
+                }
+                const generalHtml = await response.text();
+                const root = document.getElementById("general-root");
+                if (root) {
+                    root.innerHTML = generalHtml;
+                }
+
+                // 3. Sau khi cấu hình và DOM giao diện đã sẵn sàng, mới nạp script.js
+                await import("./script-XE.js");
+            } catch (error) {
+                console.error("Lỗi khởi tạo hệ thống:", error);
+                const statusDiv = document.getElementById("status");
+                if (statusDiv) {
+                    statusDiv.className = "error";
+                    statusDiv.innerText = "Lỗi hệ thống: Không thể nạp cấu hình hoặc giao diện cho trang này.";
+                } else {
+                    document.body.insertAdjacentHTML(
+                        "afterbegin",
+                        '<div style="color: #dc3545; padding: 15px; font-weight: bold;">Lỗi hệ thống: Không thể nạp cấu hình hoặc giao diện cho trang này.</div>'
+                    );
+                }
+            }
+        }
+
+        bootApp();
+    </script>
+
+
+     
+
+</body>
+</html>
